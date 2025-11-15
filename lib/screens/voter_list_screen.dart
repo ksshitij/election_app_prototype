@@ -7,6 +7,7 @@ import 'package:election_app/screens/voter_detail_screen.dart';
 import 'package:election_app/widgets/filter_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class VoterListScreen extends StatefulWidget {
   final String screenTitle;
@@ -35,7 +36,8 @@ class _VoterListScreenState extends State<VoterListScreen> {
 
     // Listener for lazy loading
     _scrollController.addListener(() {
-      if (_scrollController.position.pixels == _scrollController.position.maxScrollExtent) {
+      if (_scrollController.position.pixels ==
+          _scrollController.position.maxScrollExtent) {
         provider.loadMore();
       }
     });
@@ -81,7 +83,8 @@ class _VoterListScreenState extends State<VoterListScreen> {
                     // TODO: Implement voice search
                   },
                 ),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.0)),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12.0)),
                 filled: true,
                 fillColor: Colors.white,
               ),
@@ -90,12 +93,16 @@ class _VoterListScreenState extends State<VoterListScreen> {
 
           // Total Results Count
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
             child: Consumer<VoterProvider>(
               builder: (context, provider, child) {
                 return Text(
                   '${'total_results'.tr()}: ${provider.totalResults}',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 );
               },
             ),
@@ -108,7 +115,8 @@ class _VoterListScreenState extends State<VoterListScreen> {
                 if (voterProvider.isLoading) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (voterProvider.voters.isEmpty && _searchController.text.isEmpty) {
+                if (voterProvider.voters.isEmpty &&
+                    _searchController.text.isEmpty) {
                   return Center(child: Text("no_voters_loaded".tr()));
                 }
                 if (voterProvider.voters.isEmpty) {
@@ -132,29 +140,92 @@ class _VoterListScreenState extends State<VoterListScreen> {
 }
 
 // Updated VoterListTile without the checkbox
+// lib/screens/voter_list_screen.dart
+
+// ... all the code for VoterListScreen stays the same ...
+
+// vvv REPLACE THE OLD VOTER LIST TILE WITH THIS NEW VERSION vvv
+// lib/screens/voter_list_screen.dart
+
+// ... all the code for VoterListScreen and imports stay the same ...
+
 class VoterListTile extends StatelessWidget {
   final Voter voter;
   const VoterListTile({super.key, required this.voter});
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: CircleAvatar(
-          child: Text(voter.name.substring(0, 1)),
-        ),
-        title: Text(voter.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text("${voter.village}, Part: ${voter.partNo}, Srn: ${voter.srn}"),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-        onTap: () {
-          Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => VoterDetailScreen(voter: voter)));
-        },
-      ),
+    final provider = Provider.of<VoterProvider>(context, listen: false);
+
+    return Consumer<VoterProvider>(
+      builder: (context, voterProvider, child) {
+        final latestVoterState = voterProvider.voters.firstWhere(
+          (v) => v.id == voter.id,
+          orElse: () => voter,
+        );
+
+        return Card(
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: ListTile(
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            leading: CircleAvatar(
+              child: Text(latestVoterState.name.substring(0, 1)),
+            ),
+            title: Text(latestVoterState.name,
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(
+                "List No: ${latestVoterState.partNo}, Sr No: ${latestVoterState.srn}"),
+            onTap: () {
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) =>
+                          VoterDetailScreen(voter: latestVoterState)));
+            },
+            trailing: GestureDetector(
+              onTap: () {
+                provider.togglePaidStatus(latestVoterState.id);
+              },
+              child: Tooltip(
+                message: latestVoterState.isPaid ? 'Paid' : 'Unpaid',
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: latestVoterState.isPaid
+                        ? Colors.green.shade100
+                        : Colors.grey.shade200,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: latestVoterState.isPaid
+                          ? Colors.green
+                          : Colors.grey.shade400,
+                      width: 2,
+                    ),
+                  ),
+                  // vvv THIS IS THE ONLY PART THAT CHANGED vvv
+                  child: Center(
+                    child: Text(
+                      '₹', // The Rupee text symbol
+                      style: TextStyle(
+                        fontSize: 22, // Made it a bit bigger than the icon
+                        fontWeight: FontWeight.bold, // Make it look solid
+                        color: latestVoterState.isPaid
+                            ? Colors.green.shade800
+                            : Colors.grey.shade600,
+                      ),
+                    ),
+                  ),
+                  // ^^^ END OF CHANGE ^^^
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

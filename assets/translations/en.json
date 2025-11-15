@@ -5,7 +5,7 @@
   "search_subtitle": "Find voters by name or ID",
   "lists": "Voter Lists",
   "lists_subtitle": "Browse and filter all voter lists",
-  "survey": "Community Survey",
+  "survey": "Survey",
   "survey_subtitle": "Raise demands and complaints",
   "settings": "Settings",
   "search_voters": "Search by name or ID...",
@@ -36,5 +36,7 @@
   "issue_description": "Describe the issue in detail",
   "field_required": "This field is required",
   "submit": "Submit",
+  "settings_subtitle": "App preferences and options",
   "survey_submitted": "Survey submitted successfully!"
+  
 }

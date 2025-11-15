@@ -13,13 +13,13 @@ class FilterBottomSheet extends StatefulWidget {
 }
 
 class _FilterBottomSheetState extends State<FilterBottomSheet> {
-  String? _selectedVillage;
   String? _selectedPartNo;
 
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<VoterProvider>(context, listen: false);
-    final uniqueVillages = provider.getUniqueVillages();
+
+    // We only get the part numbers now, since villages are not in the data
     final uniquePartNos = provider.getUniquePartNos();
 
     return Padding(
@@ -28,23 +28,17 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('filter_by'.tr(), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+          Text('filter_by'.tr(),
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 20),
 
-          // Village Filter Dropdown
+          // 'List No' (internally called partNo) is now the only filter option
           DropdownButtonFormField<String>(
-            decoration: InputDecoration(labelText: 'village'.tr(), border: OutlineInputBorder()),
-            value: _selectedVillage,
-            items: uniqueVillages.map((String value) {
-              return DropdownMenuItem<String>(value: value, child: Text(value));
-            }).toList(),
-            onChanged: (newValue) => setState(() => _selectedVillage = newValue),
-          ),
-          const SizedBox(height: 16),
-
-          // Part No (Ward) Filter Dropdown
-          DropdownButtonFormField<String>(
-            decoration: InputDecoration(labelText: 'part_no'.tr(), border: OutlineInputBorder()),
+            decoration: InputDecoration(
+                labelText: 'List No', border: OutlineInputBorder()),
             value: _selectedPartNo,
             items: uniquePartNos.map((String value) {
               return DropdownMenuItem<String>(value: value, child: Text(value));
@@ -69,8 +63,8 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                 child: ElevatedButton(
                   child: Text('apply_filters'.tr()),
                   onPressed: () {
+                    // We only pass the partNo filter now
                     final filters = {
-                      'village': _selectedVillage,
                       'partNo': _selectedPartNo,
                     };
                     provider.applyFiltersAndSearch(filters: filters);

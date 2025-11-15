@@ -40,6 +40,7 @@ dependencies:
   animated_toggle_switch: ^0.8.0 # For the cool animated voted button
   font_awesome_flutter: ^10.7.0  # For better icons like WhatsApp
   url_launcher: ^6.2.6          # For making calls and sending messages
+  csv: ^5.1.1
   # For better icons
   cupertino_icons: ^1.0.2
 

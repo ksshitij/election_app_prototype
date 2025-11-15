@@ -10,9 +10,13 @@ class Voter {
   final String taluka;
   final String address;
   final String boothInfo;
-  final String partNo;
+  final String partNo; // Corresponds to 'List No'
   final String srn;
-  bool hasVoted; // This will handle the 'ticked' status
+  String phoneNumber;  // Corresponds to 'Mobile No.'
+  String phoneNumber2; // Corresponds to 'Mobile No 2'
+  final String group;        // Corresponds to 'Group'
+  bool hasVoted;
+  bool isPaid;
 
   Voter({
     required this.id,
@@ -26,7 +30,11 @@ class Voter {
     required this.boothInfo,
     required this.partNo,
     required this.srn,
+    required this.phoneNumber,
+    required this.phoneNumber2,
+    required this.group,
     this.hasVoted = false,
+    this.isPaid = false,
   });
 
   factory Voter.fromJson(Map<String, dynamic> json) {
@@ -42,7 +50,11 @@ class Voter {
       boothInfo: json['boothInfo'],
       partNo: json['partNo'],
       srn: json['srn'],
+      phoneNumber: json['phoneNumber'],
+      phoneNumber2: json['phoneNumber2'],
+      group: json['group'],
       hasVoted: json['hasVoted'] ?? false,
+      isPaid: json['isPaid'] ?? false,
     );
   }
 }

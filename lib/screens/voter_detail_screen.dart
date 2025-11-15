@@ -9,16 +9,63 @@ import 'package:provider/provider.dart';
 import 'package:animated_toggle_switch/animated_toggle_switch.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class VoterDetailScreen extends StatelessWidget {
+class VoterDetailScreen extends StatefulWidget {
   final Voter voter;
   const VoterDetailScreen({super.key, required this.voter});
 
+  @override
+  State<VoterDetailScreen> createState() => _VoterDetailScreenState();
+}
+
+class _VoterDetailScreenState extends State<VoterDetailScreen> {
   // Helper function for the Call and WhatsApp buttons
   void _launchURL(String url) async {
-    if (!await launchUrl(Uri.parse(url))) {
-      // You can show a snackbar here if launching fails
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    } else {
       print('Could not launch $url');
     }
+  }
+
+  // Function to show the edit dialog
+  void _showEditNumberDialog({
+    required BuildContext context,
+    required String currentNumber,
+    required Function(String) onSave,
+  }) {
+    final textController = TextEditingController(
+      text: currentNumber.toUpperCase() == 'NA' ? '' : currentNumber,
+    );
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text('Edit Mobile Number'),
+          content: TextField(
+            controller: textController,
+            keyboardType: TextInputType.phone,
+            autofocus: true,
+            decoration: InputDecoration(hintText: 'Enter new number'),
+          ),
+          actions: [
+            TextButton(
+              child: Text('Cancel'),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            ElevatedButton(
+              child: Text('Save'),
+              onPressed: () {
+                onSave(
+                    textController.text.isEmpty ? 'NA' : textController.text);
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -39,17 +86,19 @@ class VoterDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20.0),
                 child: Column(
                   children: [
-                    // Profile picture placeholder
                     const CircleAvatar(
                       radius: 50,
                       backgroundColor: Colors.grey,
                       child: Icon(Icons.person, size: 60, color: Colors.white),
                     ),
                     const SizedBox(height: 16),
-                    Text(voter.name, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-                    Text('${'voter_id'.tr()}: ${voter.voterId}', style: theme.textTheme.titleMedium?.copyWith(color: Colors.grey[600])),
+                    Text(widget.voter.name,
+                        style: theme.textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold)),
+                    Text('${'voter_id'.tr()}: ${widget.voter.voterId}',
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(color: Colors.grey[600])),
                     const SizedBox(height: 24),
-                    // Action buttons
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
@@ -57,13 +106,15 @@ class VoterDetailScreen extends StatelessWidget {
                           icon: Icons.call,
                           label: 'call'.tr(),
                           color: Colors.blue,
-                          onTap: () => _launchURL('tel:1234567890'), // Replace with actual number
+                          onTap: () =>
+                              _launchURL('tel:${widget.voter.phoneNumber}'),
                         ),
                         _actionButton(
                           icon: FontAwesomeIcons.whatsapp,
                           label: 'whatsapp'.tr(),
                           color: Colors.green,
-                          onTap: () => _launchURL('https://wa.me/911234567890?text=Hello'), // Replace with actual number
+                          onTap: () => _launchURL(
+                              'https://wa.me/91${widget.voter.phoneNumber}?text=Hello'),
                         ),
                       ],
                     ),
@@ -76,16 +127,18 @@ class VoterDetailScreen extends StatelessWidget {
             // Voted Status Animated Toggle
             Consumer<VoterProvider>(
               builder: (context, value, child) {
-                // We need to get the latest state of the voter from the provider
-                final latestVoterState = value.voters.firstWhere((v) => v.id == voter.id, orElse: () => voter);
+                final latestVoterState = value.voters.firstWhere(
+                    (v) => v.id == widget.voter.id,
+                    orElse: () => widget.voter);
                 return AnimatedToggleSwitch<bool>.dual(
                   current: latestVoterState.hasVoted,
                   first: false,
                   second: true,
                   spacing: 50.0,
-                  style: const ToggleStyle(
+                  style: ToggleStyle(
+                    backgroundColor: Colors.grey.shade300,
                     borderColor: Colors.transparent,
-                    boxShadow: [
+                    boxShadow: const [
                       BoxShadow(
                         color: Colors.black26,
                         spreadRadius: 1,
@@ -96,31 +149,84 @@ class VoterDetailScreen extends StatelessWidget {
                   ),
                   borderWidth: 5.0,
                   height: 55,
-                  onChanged: (b) => provider.toggleVotedStatus(voter.id),
-                  styleBuilder: (b) => ToggleStyle(indicatorColor: b ? Colors.red : Colors.green),
-                  iconBuilder: (value) => value
-                      ? const Icon(Icons.cancel_outlined, color: Colors.white, size: 28)
-                      : const Icon(Icons.check_circle_outline, color: Colors.white, size: 28),
-                  textBuilder: (value) => value
-                      ? Center(child: Text('not_voted'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16)))
-                      : Center(child: Text('voted'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16))),
+                  onChanged: (b) => provider.toggleVotedStatus(widget.voter.id),
+                  styleBuilder: (b) => ToggleStyle(
+                    backgroundColor: b ? Colors.green : Colors.red,
+                  ),
+                  iconBuilder: (value) => Icon(
+                    value ? Icons.check_circle_outline : Icons.cancel_outlined,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                  textBuilder: (value) {
+                    final isSelected = value == latestVoterState.hasVoted;
+                    final color =
+                        isSelected ? Colors.white : theme.colorScheme.onSurface;
+                    return Center(
+                      child: Text(
+                        value ? 'voted'.tr() : 'not_voted'.tr(),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: color,
+                          fontSize: 16,
+                        ),
+                      ),
+                    );
+                  },
                 );
-              }
+              },
             ),
-
             const SizedBox(height: 20),
 
             // Detailed Information List
             Card(
-              child: Column(
-                children: [
-                  _detailRow(context, icon: Icons.cake, title: 'age'.tr(), value: voter.age.toString()),
-                  _detailRow(context, icon: Icons.person_outline, title: 'gender'.tr(), value: voter.gender),
-                  _detailRow(context, icon: Icons.location_city, title: 'village'.tr(), value: voter.village),
-                  _detailRow(context, icon: Icons.map, title: 'taluka'.tr(), value: voter.taluka),
-                  _detailRow(context, icon: Icons.home, title: 'address'.tr(), value: voter.address),
-                  _detailRow(context, icon: Icons.how_to_vote, title: 'booth'.tr(), value: voter.boothInfo, isLast: true),
-                ],
+              child: Consumer<VoterProvider>(
+                builder: (context, value, child) {
+                  final latestVoterState = value.voters.firstWhere(
+                      (v) => v.id == widget.voter.id,
+                      orElse: () => widget.voter);
+                  return Column(
+                    children: [
+                      _detailRow(context,
+                          icon: FontAwesomeIcons.hashtag,
+                          title: 'List No',
+                          value: latestVoterState.partNo),
+                      _detailRow(context,
+                          icon: FontAwesomeIcons.arrowDown19,
+                          title: 'Sr No.',
+                          value: latestVoterState.srn),
+                      _detailRow(context,
+                          icon: Icons.group,
+                          title: 'Group',
+                          value: latestVoterState.group),
+                      _detailRow(
+                        context,
+                        icon: Icons.phone,
+                        title: 'Mobile No',
+                        value: latestVoterState.phoneNumber,
+                        onEdit: () => _showEditNumberDialog(
+                          context: context,
+                          currentNumber: latestVoterState.phoneNumber,
+                          onSave: (newNumber) => provider.updatePhoneNumber1(
+                              latestVoterState.id, newNumber),
+                        ),
+                      ),
+                      _detailRow(
+                        context,
+                        icon: Icons.phone_android,
+                        title: 'Mobile No 2',
+                        value: latestVoterState.phoneNumber2,
+                        isLast: true,
+                        onEdit: () => _showEditNumberDialog(
+                          context: context,
+                          currentNumber: latestVoterState.phoneNumber2,
+                          onSave: (newNumber) => provider.updatePhoneNumber2(
+                              latestVoterState.id, newNumber),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             )
           ],
@@ -129,7 +235,11 @@ class VoterDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _actionButton({required IconData icon, required String label, required Color color, required VoidCallback onTap}) {
+  Widget _actionButton(
+      {required IconData icon,
+      required String label,
+      required Color color,
+      required VoidCallback onTap}) {
     return Column(
       children: [
         InkWell(
@@ -147,7 +257,14 @@ class VoterDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _detailRow(BuildContext context, {required IconData icon, required String title, required String value, bool isLast = false}) {
+  Widget _detailRow(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String value,
+    bool isLast = false,
+    VoidCallback? onEdit,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
@@ -156,21 +273,32 @@ class VoterDetailScreen extends StatelessWidget {
             children: [
               Icon(icon, color: Colors.grey[600], size: 28),
               const SizedBox(width: 16),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey[600])),
-                  const SizedBox(height: 2),
-                  SizedBox(
-                    width: MediaQuery.of(context).size.width * 0.6, // To prevent overflow
-                    child: Text(value, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: Colors.grey[600])),
+                    const SizedBox(height: 2),
+                    Text(value,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w600)),
+                  ],
+                ),
               ),
+              if (onEdit != null)
+                IconButton(
+                  icon: Icon(Icons.edit, color: Theme.of(context).primaryColor),
+                  onPressed: onEdit,
+                ),
             ],
           ),
-          if (!isLast)
-            const Divider(height: 24)
+          if (!isLast) const Divider(height: 24)
         ],
       ),
     );
